@@ -3,6 +3,7 @@
 // PATCH: edita nombre/número/posición de un jugador.
 // DELETE: elimina un jugador (y su PlayerStat, en cascada manual
 // porque el schema no tiene onDelete: Cascade en esa relación).
+import { fotoChica } from "@/lib/fotos";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyMobileAuth, UnauthorizedError, isTenantAdmin } from "@/lib/mobileAuth";
@@ -74,7 +75,7 @@ export async function PATCH(
         name: updated.name,
         number: updated.number,
         position: updated.position,
-        photo: updated.photo,
+        photo: fotoChica(updated.photo),
         goals: updated.stats[0]?.goals ?? 0,
       },
     });

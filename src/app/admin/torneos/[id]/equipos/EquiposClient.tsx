@@ -1,5 +1,6 @@
 "use client";
 
+import { fotoChica } from "@/lib/fotos";
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import JugadoresSimilares from "../../../../components/JugadoresSimilares";
@@ -1620,7 +1621,7 @@ export default function EquiposClient({
                           <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-gray-800 border border-gray-700 flex-shrink-0">
                             {fotos[player.id] || player.photo ? (
                               <img
-                                src={fotos[player.id] || player.photo!}
+                                src={fotoChica(fotos[player.id] || player.photo, 96)!}
                                 alt={player.name}
                                 className="w-full h-full object-cover"
                               />

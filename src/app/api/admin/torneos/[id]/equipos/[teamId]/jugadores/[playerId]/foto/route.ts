@@ -147,6 +147,12 @@ export async function POST(
       folder: `torneos/${id}/equipos/${teamId}/jugadores`,
       public_id: playerId,
       overwrite: true,
+      // Se guarda ya reducida: las fotos de celular pesan 3–5 MB y aquí
+      // nunca se muestran a más de unos cientos de píxeles.
+      transformation: [
+        { width: 800, height: 800, crop: "limit" },
+        { quality: "auto:good" },
+      ],
     }
   );
 

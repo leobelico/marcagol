@@ -2,6 +2,7 @@
 //
 // [slug] aquí es el slug del TORNEO (Tenant).
 // Misma lógica que sitio/goleadores/page.tsx: ordena por goles descendente.
+import { fotoChica } from "@/lib/fotos";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -33,7 +34,7 @@ export async function GET(
       .map((p) => ({
         id: p.id,
         name: p.name,
-        photo: p.photo,
+        photo: fotoChica(p.photo),
         team: { id: p.team.id, name: p.team.name },
         goals: p.stats[0]?.goals ?? 0,
         assists: p.stats[0]?.assists ?? 0,

@@ -2,6 +2,7 @@
 //
 // GET: lista la plantilla de un equipo.
 // POST: crea un jugador nuevo en ese equipo.
+import { fotoChica } from "@/lib/fotos";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyMobileAuth, UnauthorizedError, isTenantAdmin } from "@/lib/mobileAuth";
@@ -42,7 +43,7 @@ export async function GET(
       name: p.name,
       number: p.number,
       position: p.position,
-      photo: p.photo,
+      photo: fotoChica(p.photo),
       ineUrl: p.ineUrl,
       documentoOficialUrl: p.documentoOficialUrl,
       goals: p.stats[0]?.goals ?? 0,
@@ -121,7 +122,7 @@ export async function POST(
         name: player.name,
         number: player.number,
         position: player.position,
-        photo: player.photo,
+        photo: fotoChica(player.photo),
         goals: player.stats[0]?.goals ?? 0,
       },
     });

@@ -1,5 +1,6 @@
 // Equipos del capitán logueado, agrupados por liga (lo que la web carga
 // en /capitan). Lo usa la app móvil para el portal del capitán.
+import { fotoChica } from "@/lib/fotos";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -58,6 +59,7 @@ export async function GET() {
           ...tc.team,
           players: tc.team.players.map((p) => ({
             ...p,
+            photo: fotoChica(p.photo),
             suspendido: p.suspendedUntil != null && actual != null && p.suspendedUntil >= actual,
           })),
         })),

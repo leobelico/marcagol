@@ -1,3 +1,4 @@
+import { fotoChica } from "@/lib/fotos";
 import { getTenant } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
@@ -65,7 +66,7 @@ const bracketRounds = await prisma.round.findMany({
   const topScorers = topScorersRaw.map((s) => ({
     id: s.player.id,
     name: s.player.name,
-    photo: s.player.photo,
+    photo: fotoChica(s.player.photo, 240),
     goals: s.goals,
   }));
 

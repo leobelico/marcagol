@@ -3,6 +3,7 @@
 // Detalle público de un equipo: stats (W/D/L/GF/GA), plantilla de
 // jugadores y sus partidos jugados. Misma lógica de cálculo que
 // EquipoPage (app/equipos/[teamId]/page.tsx) en la web, sin login.
+import { fotoChica } from "@/lib/fotos";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -83,7 +84,7 @@ export async function GET(
       name: p.name,
       number: p.number,
       position: p.position,
-      photo: p.photo,
+      photo: fotoChica(p.photo),
       goals: p.stats[0]?.goals ?? 0,
       assists: p.stats[0]?.assists ?? 0,
       yellow: p.stats[0]?.yellow ?? 0,

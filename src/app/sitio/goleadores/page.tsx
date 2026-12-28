@@ -1,3 +1,4 @@
+import { fotoChica } from "@/lib/fotos";
 import { getTenant } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
@@ -38,7 +39,7 @@ export default async function GoleadoresPage() {
                 <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-8 h-8 rounded-full overflow-hidden bg-gray-800 border border-gray-700 flex items-center justify-center flex-shrink-0">
                     {p.photo ? (
-                      <img src={p.photo} alt={p.name} className="w-full h-full object-cover" />
+                      <img src={fotoChica(p.photo, 96)!} alt={p.name} className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-xs text-gray-500">👤</span>
                     )}

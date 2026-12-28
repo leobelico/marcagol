@@ -1,5 +1,6 @@
 "use client";
 
+import { fotoChica } from "@/lib/fotos";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import PreferenciasRol from "./PreferenciasRol";
@@ -581,7 +582,7 @@ export default function CapitanClient({
                         >
                           {player.photo ? (
                             <img
-                              src={player.photo}
+                              src={fotoChica(player.photo, 128)!}
                               alt={player.name}
                               className="w-full h-full object-cover"
                             />
