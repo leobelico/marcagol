@@ -4,7 +4,7 @@
 // Esto pide a Cloudinary una copia cuadrada, centrada en la cara y comprimida
 // (≈30–50 KB), sin tocar la original. Cada tamaño se genera una sola vez y
 // queda en caché. URLs que no son de Cloudinary se devuelven igual.
-export function fotoChica(url: string | null | undefined, tam = 200): string | null {
+export function fotoChica(url: string | null | undefined, tam = 300): string | null {
   if (!url) return null;
   const marca = "/image/upload/";
   const i = url.indexOf(marca);
