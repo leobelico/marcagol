@@ -111,7 +111,7 @@ export default async function PartidoPage({ params }: { params: Promise<{ id: st
               const local = e.player.player.teamId === m.homeTeamId;
               return (
                 <li key={e.id} className="flex items-center gap-3 px-6 py-3 text-sm">
-                  <span className="w-9 font-score font-bold tabular-nums text-gray-500">{e.minute}&apos;</span>
+                  <span className="w-9 font-score font-bold tabular-nums text-gray-500">{e.minute ? `${e.minute}'` : ""}</span>
                   <span aria-hidden>{t.icono}</span>
                   <span className="min-w-0 flex-1">
                     <span className="font-semibold">{e.player.player.name}</span>{" "}

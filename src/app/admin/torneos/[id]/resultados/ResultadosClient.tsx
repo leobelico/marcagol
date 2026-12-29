@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import CedulaInteractiva, { type PartidoCedula } from "./CedulaInteractiva";
 
 type Player = { id: string; name: string; number: number | null };
 type Team = { id: string; name: string; players?: Player[] };
@@ -22,9 +23,10 @@ type Match = {
   awayScore: number | null;
   status: string;
   videoUrl?: string | null;
+  cancha?: number | null;
 };
 type Round = { id: string; number: number; name: string | null; matches: Match[] };
-type Torneo = { id: string; rounds: Round[] };
+type Torneo = { id: string; name: string; rounds: Round[] };
 
 export default function ResultadosClient({ torneo }: { torneo: Torneo }) {
   const router = useRouter();
@@ -44,6 +46,13 @@ export default function ResultadosClient({ torneo }: { torneo: Torneo }) {
   suspensionGames: "1"
 });
   const [loadingModal, setLoadingModal] = useState(false);
+
+  // Cédula interactiva
+  const [cedula, setCedula] = useState<{ partido: PartidoCedula; jornada: number } | null>(null);
+  // Primera jornada con partidos pendientes (para marcar suspendidos, igual que en la cédula impresa)
+  const jornadaEnJuego = torneo.rounds
+    .filter((r) => r.matches.some((m) => m.status === "SCHEDULED" || m.status === "LIVE"))
+    .reduce<number | null>((min, r) => (min === null || r.number < min ? r.number : min), null);
 
   // Tlachtli TV: link de video del partido y clips por evento
   const [videoEdit, setVideoEdit] = useState<{ matchId: string; url: string } | null>(null);
@@ -155,7 +164,7 @@ export default function ResultadosClient({ torneo }: { torneo: Torneo }) {
   }
 
   async function agregarEvento() {
-    if (!modalPartido || !nuevoEvento.playerId || !nuevoEvento.minute) return;
+    if (!modalPartido || !nuevoEvento.playerId) return;
     setLoadingModal(true);
     await fetch(`/api/admin/partidos/${modalPartido.id}/eventos`, {
       method: "POST",
@@ -298,6 +307,12 @@ export default function ResultadosClient({ torneo }: { torneo: Torneo }) {
                               {m.videoUrl ? "▶ Video" : "+ Video"}
                             </button>
                           )}
+                          {m.status !== "CANCELLED" && (
+                            <button onClick={() => setCedula({ partido: m, jornada: round.number })}
+                              className="text-xs bg-green-600 hover:bg-green-500 text-white font-bold px-3 py-1.5 rounded-lg transition">
+                              Cédula
+                            </button>
+                          )}
                           {m.status === "FINISHED" && (
                             <button onClick={() => abrirEventos(m)}
                               className="text-xs bg-yellow-900/40 hover:bg-yellow-900/60 text-yellow-400 font-bold px-3 py-1.5 rounded-lg transition">
@@ -367,6 +382,19 @@ export default function ResultadosClient({ torneo }: { torneo: Torneo }) {
         </div>
       ))}
 
+      {cedula && (
+        <CedulaInteractiva
+          partido={cedula.partido}
+          jornada={cedula.jornada}
+          jornadaEnJuego={jornadaEnJuego}
+          torneoNombre={torneo.name}
+          onCerrar={(huboCambios) => {
+            setCedula(null);
+            if (huboCambios) router.refresh();
+          }}
+        />
+      )}
+
       {/* Modal de eventos */}
       {modalPartido && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 px-4">
@@ -404,7 +432,7 @@ export default function ResultadosClient({ torneo }: { torneo: Torneo }) {
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs text-gray-500 block mb-1">Minuto</label>
+                      <label className="text-xs text-gray-500 block mb-1">Minuto (opcional)</label>
                       <input
                         type="number" min={1} max={120}
                         placeholder="45"
@@ -476,7 +504,7 @@ export default function ResultadosClient({ torneo }: { torneo: Torneo }) {
                       <p className="text-xs text-gray-600 mt-1">El jugador no podrá jugar los próximos {nuevoEvento.suspensionGames} partido(s)</p>
                     </div>
                   )}
-                  <button onClick={agregarEvento} disabled={loadingModal || !nuevoEvento.playerId || !nuevoEvento.minute}
+                  <button onClick={agregarEvento} disabled={loadingModal || !nuevoEvento.playerId}
                     className="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-bold py-3 rounded-xl transition text-sm">
                     Agregar evento
                   </button>
@@ -505,7 +533,7 @@ export default function ResultadosClient({ torneo }: { torneo: Torneo }) {
                         <div>
                           <p className="text-white text-sm font-medium">{ev.player.player.name}</p>
                           <p className="text-gray-500 text-xs">
-                            {ev.type === "GOAL" ? "Gol" : ev.type === "SUBSTITUTION" ? "Asistencia" : ev.type === "YELLOW_CARD" ? "Tarjeta Amarilla" : "Tarjeta Roja"} · min {ev.minute}
+                            {ev.type === "GOAL" ? "Gol" : ev.type === "SUBSTITUTION" ? "Asistencia" : ev.type === "YELLOW_CARD" ? "Tarjeta Amarilla" : "Tarjeta Roja"}{ev.minute ? ` · min ${ev.minute}` : ""}
                           </p>
                           {ev.type === "RED_CARD" && ev.suspensionGames && (
                             <p className="text-red-400 text-xs font-bold mt-0.5">🚫 Suspendido {ev.suspensionGames} partido(s)</p>

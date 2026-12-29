@@ -4,6 +4,14 @@ import { prisma } from "@/lib/prisma";
 import { recalcularSuspension } from "@/lib/suspensiones";
 import { linkVideoValido } from "@/lib/video";
 
+const TIPOS = ["GOAL", "YELLOW_CARD", "RED_CARD", "SUBSTITUTION"] as const;
+
+// El minuto es opcional: vacío o inválido se guarda como 0 ("sin minuto")
+function minutoOpcional(v: unknown): number {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= 1 && n <= 130 ? n : 0;
+}
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ matchId: string }> }
@@ -21,7 +29,7 @@ export async function GET(
         },
       },
     },
-    orderBy: { minute: "asc" },
+    orderBy: [{ minute: "asc" }, { createdAt: "asc" }],
   });
 
   return NextResponse.json(events);
@@ -60,6 +68,23 @@ export async function POST(
     );
   }
 
+  if (!TIPOS.includes(type)) {
+    return NextResponse.json({ error: "Tipo de evento inválido" }, { status: 400 });
+  }
+
+  // El jugador (y quien asiste) debe ser de uno de los dos equipos del partido
+  const equipos = [match.homeTeamId, match.awayTeamId];
+  const ids = [playerId, assistPlayerId].filter(Boolean) as string[];
+  const validos = await prisma.player.count({
+    where: { id: { in: ids }, teamId: { in: equipos } },
+  });
+  if (!playerId || validos !== new Set(ids).size) {
+    return NextResponse.json(
+      { error: "El jugador no pertenece a este partido" },
+      { status: 400 }
+    );
+  }
+
   // Buscar o crear PlayerStat
   let playerStat = await prisma.playerStat.findUnique({
     where: {
@@ -86,7 +111,7 @@ export async function POST(
   const event = await prisma.matchEvent.create({
     data: {
       type,
-      minute: Number(minute),
+      minute: minutoOpcional(minute),
       matchId,
       playerId: playerStat.id,
       suspensionGames: suspension,
@@ -169,7 +194,8 @@ export async function POST(
   return NextResponse.json(event);
 }
 
-// Tlachtli TV: guarda (o borra, con vacío) el clip de un evento
+// Edita un evento: el clip de Tlachtli TV (vacío lo borra) y/o el minuto
+// (vacío lo deja "sin minuto"). Solo cambia los campos que vienen.
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ matchId: string }> }
@@ -180,10 +206,19 @@ export async function PATCH(
 
   const body = await req.json().catch(() => null);
   const eventId = typeof body?.eventId === "string" ? body.eventId : null;
-  const link = linkVideoValido(body?.clipUrl);
   if (!eventId) return NextResponse.json({ error: "Falta el evento" }, { status: 400 });
-  if (!link.ok) {
-    return NextResponse.json({ error: "Pega un link que empiece con https://" }, { status: 400 });
+
+  const data: { clipUrl?: string | null; minute?: number } = {};
+  if (body && "clipUrl" in body) {
+    const link = linkVideoValido(body.clipUrl);
+    if (!link.ok) {
+      return NextResponse.json({ error: "Pega un link que empiece con https://" }, { status: 400 });
+    }
+    data.clipUrl = link.valor;
+  }
+  if (body && "minute" in body) data.minute = minutoOpcional(body.minute);
+  if (Object.keys(data).length === 0) {
+    return NextResponse.json({ error: "Nada que cambiar" }, { status: 400 });
   }
 
   const event = await prisma.matchEvent.findUnique({ where: { id: eventId }, select: { matchId: true } });
@@ -193,8 +228,8 @@ export async function PATCH(
 
   const actualizado = await prisma.matchEvent.update({
     where: { id: eventId },
-    data: { clipUrl: link.valor },
-    select: { id: true, clipUrl: true },
+    data,
+    select: { id: true, clipUrl: true, minute: true },
   });
   return NextResponse.json(actualizado);
 }
